@@ -676,24 +676,29 @@ class WorkflowConverter:
 
                     if node_inputs:
                         # When bypassed, the node passes through input -> output
-                        # Try to find an input that matches the output type
                         linked_input = None
                         fallback_linked_input = None
-                        
-                        for idx, input_info in enumerate(node_inputs):
-                            input_link = input_info.get('link')
-                            input_type = input_info.get('type')
 
-                            if input_link is not None and input_link in link_map:
-                                # Keep track of first linked input as fallback
-                                if fallback_linked_input is None:
-                                    fallback_linked_input = input_link
-                                
-                                # Prefer input that matches output type
-                                if output_type and input_type == output_type:
-                                    linked_input = input_link
-                                    break
-                        
+                        # First try same slot index (bypass passes through same-slot inputs to outputs)
+                        if source_slot < len(node_inputs):
+                            same_slot_link = node_inputs[source_slot].get('link')
+                            if same_slot_link is not None and same_slot_link in link_map:
+                                linked_input = same_slot_link
+
+                        # Fall back to type matching if same slot didn't work
+                        if linked_input is None:
+                            for idx, input_info in enumerate(node_inputs):
+                                input_link = input_info.get('link')
+                                input_type = input_info.get('type')
+
+                                if input_link is not None and input_link in link_map:
+                                    if fallback_linked_input is None:
+                                        fallback_linked_input = input_link
+
+                                    if output_type and input_type == output_type:
+                                        linked_input = input_link
+                                        break
+
                         # Use matched input if found, otherwise fallback to first linked input
                         if linked_input is None:
                             linked_input = fallback_linked_input
@@ -1189,8 +1194,12 @@ class WorkflowConverter:
                                     is_widget = True
                                 
                                 if is_widget:
+                                    # Skip inputs with forceInput - no widget value exists in widgets_values
+                                    spec_opts = input_spec[1] if len(input_spec) > 1 and isinstance(input_spec[1], dict) else {}
+                                    if spec_opts.get("forceInput", False):
+                                        continue
                                     widget_names.append(input_name)
-                                    
+
                                     # Handle dynamic combo sub-inputs
                                     if is_dynamic_combo and widget_values:
                                         sub_inputs = WorkflowConverter._get_dynamic_combo_sub_inputs(
@@ -1242,8 +1251,12 @@ class WorkflowConverter:
                                     is_widget = True
                                 
                                 if is_widget:
+                                    # Skip inputs with forceInput - no widget value exists in widgets_values
+                                    spec_opts = input_spec[1] if len(input_spec) > 1 and isinstance(input_spec[1], dict) else {}
+                                    if spec_opts.get("forceInput", False):
+                                        continue
                                     widget_names.append(input_name)
-                                    
+
                                     # Handle dynamic combo sub-inputs
                                     if is_dynamic_combo and widget_values:
                                         sub_inputs = WorkflowConverter._get_dynamic_combo_sub_inputs(
