@@ -1,0 +1,4 @@
+Comfy manager updater round-trip marker
+test_id: 20260729-194910
+repository: comfyui-workflow-to-api-converter-endpoint
+target_branch: main
